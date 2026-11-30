@@ -34,14 +34,14 @@ processed normally during the site build.
 Strip the Jekyll front matter and Liquid tags before deploying. The
 `serve.js` script in this repo does this automatically for local use:
 
-```
+```sh
 node serve.js
 ```
 
 Then open `http://localhost:3000` in a browser. Bootstrap assets are loaded
 from the jsDelivr CDN; no local copies are needed.
 
-### Nginx / Apache / S3 / etc.
+### Nginx, Apache, S3 and other hosts
 
 Pre-process the file (remove front matter, replace `{{ page.title }}`, and
 remove `{% include ... %}` tags), then deploy the resulting HTML file as you
@@ -59,24 +59,25 @@ Docker container so nothing needs to be installed on the host system.
 
 ### Build the test image
 
-```
+```sh
 make build
 ```
 
-This builds a Docker image containing Node.js, the Playwright npm package,
-and the Chromium browser. The browser download is cached in Docker layers and
-only re-runs when `package.json` or `package-lock.json` changes.
+This builds a Docker image containing Node.js (the `node` LTS image named
+in the `Dockerfile`), the Playwright npm package, and the Chromium
+browser. The browser download is cached in Docker layers and only re-runs
+when `package.json` or `package-lock.json` changes.
 
 ### Run the tests
 
-```
+```sh
 make test
 ```
 
 Tests run inside the container. When they finish (pass or fail) the path to
 the HTML report is printed:
 
-```
+```text
 Report: file:///path/to/net-checkin/playwright-report/index.html
 ```
 
@@ -85,20 +86,31 @@ screenshots.
 
 ### Test suite layout
 
-| File | What it covers |
-|---|---|
-| `tests/navbar.spec.js` | Mode auto-detection, field persistence, reset, download button state |
-| `tests/checkin.spec.js` | Adding rows, duplicates, delete, traffic/called cycling, persistence |
-| `tests/sort.spec.js` | Column sorting ascending/descending, sort indicators |
-| `tests/log.spec.js` | Log panel open/close, Cancel/Done, Process Next flow |
-| `tests/download.spec.js` | ADIF content validation, print window, download button gating |
-| `tests/qrz.spec.js` | Mocked QRZ login, lookup, session expiry, Refresh QRZ |
+- `tests/navbar.spec.js`: mode auto-detection, field persistence, reset,
+  download button state
+- `tests/checkin.spec.js`: adding rows, duplicates, delete, traffic/called
+  cycling, persistence
+- `tests/sort.spec.js`: column sorting ascending/descending, sort
+  indicators
+- `tests/log.spec.js`: log panel open/close, Cancel/Done, Process Next flow
+- `tests/download.spec.js`: ADIF content validation, print window,
+  download button gating
+- `tests/qrz.spec.js`: mocked QRZ login, lookup, session expiry, Refresh
+  QRZ
 
 ### Continuous integration
 
 A GitHub Actions workflow (`.github/workflows/test.yml`) builds the Docker
 image and runs the full suite on every push and pull request to `main`. The
 HTML report is uploaded as a build artifact and retained for 14 days.
+
+### Dependency updates
+
+[Renovate](https://docs.renovatebot.com) opens pull requests for new
+releases of the `node` image (LTS releases only, pinned by digest),
+`@playwright/test` and the GitHub Actions the workflow uses. Each pull
+request runs the full test suite, which is how a new Node or Chromium
+release gets tested before it is merged.
 
 ## Attribution
 
